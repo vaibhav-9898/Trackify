@@ -1,0 +1,317 @@
+<!DOCTYPE html>
+<html>
+<head>
+  <title>Smart Job Tracker</title>
+
+  <style>
+    * {
+      margin: 0;
+      padding: 0;
+      box-sizing: border-box;
+      font-family: "Segoe UI", sans-serif;
+    }
+
+    body {
+      background: linear-gradient(135deg, #1f1c2c, #928dab);
+      min-height: 100vh;
+      padding: 20px;
+      transition: 0.3s;
+    }
+
+    .container {
+      max-width: 700px;
+      margin: auto;
+      backdrop-filter: blur(15px);
+      background: rgba(255, 255, 255, 0.1);
+      padding: 25px;
+      border-radius: 15px;
+      color: white;
+      box-shadow: 0 10px 30px rgba(0,0,0,0.4);
+    }
+
+    h1 {
+      text-align: center;
+      margin-bottom: 20px;
+    }
+
+    input, select {
+      width: 100%;
+      height: 45px;
+      padding: 10px;
+      margin: 8px 0;
+      border-radius: 8px;
+      border: none;
+      outline: none;
+    }
+
+    textarea {
+      width: 100%;
+      height: 120px;
+      padding: 10px;
+      margin: 8px 0;
+      border-radius: 8px;
+      border: none;
+      outline: none;
+      resize: none;
+    }
+
+    button {
+      width: 100%;
+      height: 45px;
+      margin-top: 8px;
+      background: #00c6ff;
+      border: none;
+      border-radius: 8px;
+      color: white;
+      font-weight: bold;
+      cursor: pointer;
+      transition: 0.3s;
+    }
+
+    button:hover {
+      background: #0072ff;
+    }
+
+    .search-filter {
+      display: flex;
+      gap: 10px;
+    }
+
+    .search-filter input,
+    .search-filter select {
+      height: 45px;
+    }
+
+    .job {
+      background: rgba(255,255,255,0.15);
+      padding: 15px;
+      margin-top: 12px;
+      border-radius: 10px;
+      transition: 0.3s;
+    }
+
+    .job:hover {
+      transform: scale(1.02);
+    }
+
+    .badge {
+      display: inline-block;
+      padding: 5px 10px;
+      border-radius: 20px;
+      font-size: 12px;
+      margin-top: 5px;
+    }
+
+    .applied { background: #3498db; }
+    .interview { background: #f39c12; }
+    .rejected { background: #e74c3c; }
+
+    .actions button {
+      width: auto;
+      padding: 6px 10px;
+      margin-right: 5px;
+      margin-top: 8px;
+    }
+
+    .delete {
+      background: red;
+    }
+
+    hr {
+      margin: 20px 0;
+      border: 1px solid rgba(255,255,255,0.2);
+    }
+
+    #result {
+      background: rgba(255,255,255,0.2);
+      padding: 10px;
+      border-radius: 8px;
+      margin-top: 10px;
+    }
+
+    /* 🌙 Toggle Button */
+    .toggle-btn {
+      position: fixed;
+      top: 20px;
+      right: 20px;
+      width: 45px;
+      height: 45px;
+      border-radius: 50%;
+      background: rgba(255,255,255,0.2);
+      border: none;
+      font-size: 20px;
+      cursor: pointer;
+      backdrop-filter: blur(10px);
+      color: white;
+      transition: 0.3s;
+    }
+
+    .toggle-btn:hover {
+      transform: scale(1.1);
+    }
+
+    /* Dark Mode */
+    .dark {
+      background: #111;
+    }
+
+    .dark .container {
+      background: rgba(0,0,0,0.6);
+      color: white;
+    }
+
+  </style>
+</head>
+
+<body>
+
+<button class="toggle-btn" onclick="toggleMode()">🌙</button>
+
+<div class="container">
+  <h1>🚀 Smart Job Tracker</h1>
+
+  <input id="company" placeholder="Company Name">
+  <input id="role" placeholder="Role">
+
+  <select id="status">
+    <option>Applied</option>
+    <option>Interview</option>
+    <option>Rejected</option>
+  </select>
+
+  <button onclick="addOrUpdateJob()">Add / Update Job</button>
+
+  <div class="search-filter">
+    <input id="search" placeholder="🔍 Search..." onkeyup="displayJobs()">
+    <select id="filter" onchange="displayJobs()">
+      <option value="All">All</option>
+      <option value="Applied">Applied</option>
+      <option value="Interview">Interview</option>
+      <option value="Rejected">Rejected</option>
+    </select>
+  </div>
+
+  <hr>
+
+  <h3>📄 Resume Analyzer</h3>
+  <textarea id="resumeText" placeholder="Paste your resume..."></textarea>
+  <button onclick="analyzeResume()">Analyze Resume</button>
+  <div id="result"></div>
+
+  <hr>
+
+  <div id="jobList"></div>
+</div>
+
+<script>
+let jobs = JSON.parse(localStorage.getItem("jobs")) || [];
+let editIndex = -1;
+
+function getBadge(status) {
+  if (status === "Applied") return "badge applied";
+  if (status === "Interview") return "badge interview";
+  return "badge rejected";
+}
+
+function displayJobs() {
+  let jobList = document.getElementById("jobList");
+  let search = document.getElementById("search").value.toLowerCase();
+  let filter = document.getElementById("filter").value;
+
+  jobList.innerHTML = "";
+
+  jobs.forEach((job, index) => {
+    if (
+      (job.company.toLowerCase().includes(search) ||
+      job.role.toLowerCase().includes(search)) &&
+      (filter === "All" || job.status === filter)
+    ) {
+      jobList.innerHTML += `
+        <div class="job">
+          <b>${job.company}</b> - ${job.role}<br>
+          <span class="${getBadge(job.status)}">${job.status}</span>
+          <div class="actions">
+            <button onclick="editJob(${index})">Edit</button>
+            <button class="delete" onclick="deleteJob(${index})">Delete</button>
+          </div>
+        </div>
+      `;
+    }
+  });
+}
+
+function addOrUpdateJob() {
+  let company = document.getElementById("company").value;
+  let role = document.getElementById("role").value;
+  let status = document.getElementById("status").value;
+
+  if (!company || !role) {
+    alert("Fill all fields");
+    return;
+  }
+
+  if (editIndex === -1) {
+    jobs.push({ company, role, status });
+  } else {
+    jobs[editIndex] = { company, role, status };
+    editIndex = -1;
+  }
+
+  localStorage.setItem("jobs", JSON.stringify(jobs));
+  displayJobs();
+
+  document.getElementById("company").value = "";
+  document.getElementById("role").value = "";
+}
+
+function editJob(index) {
+  let job = jobs[index];
+  document.getElementById("company").value = job.company;
+  document.getElementById("role").value = job.role;
+  document.getElementById("status").value = job.status;
+  editIndex = index;
+}
+
+function deleteJob(index) {
+  jobs.splice(index, 1);
+  localStorage.setItem("jobs", JSON.stringify(jobs));
+  displayJobs();
+}
+
+function analyzeResume() {
+  let text = document.getElementById("resumeText").value;
+
+  if (!text) {
+    alert("Paste resume");
+    return;
+  }
+
+  let words = text.trim().split(/\s+/).length;
+  let skills = ["java","python","react","node","mongodb"];
+  let found = [];
+
+  skills.forEach(skill => {
+    if (text.toLowerCase().includes(skill)) {
+      found.push(skill);
+    }
+  });
+
+  document.getElementById("result").innerHTML =
+    `<b>Words:</b> ${words}<br><b>Skills:</b> ${found.join(", ") || "None"}`;
+}
+
+function toggleMode() {
+  document.body.classList.toggle("dark");
+
+  let btn = document.querySelector(".toggle-btn");
+  btn.innerHTML = document.body.classList.contains("dark") ? "☀️" : "🌙";
+}
+
+displayJobs();
+</script>
+<p style="text-align:center; margin-top:20px; font-size:12px;">
+  Built by Vaibhav
+</p>
+
+</body>
+</html>
